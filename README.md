@@ -2,6 +2,8 @@
 ### Predict • Explain • Prevent • Prosper
 > **AI-Powered Digital Financial Twin for Rural Micro Enterprises**
 
+🌐 **Live Demo:** [https://ruralmind.vercel.app](https://ruralmind.vercel.app)
+
 RuralMind AI is a state-of-the-art web application designed to help rural entrepreneurs and financial institutions (like NABARD Officers) monitor, simulate, and improve the creditworthiness and business health of micro-enterprises.
 
 The app uses machine learning and advanced financial twin modeling to translate raw transactional data and external factors (like climate and market prices) into actionable, explainable insights.
