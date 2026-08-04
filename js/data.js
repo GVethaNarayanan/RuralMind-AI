@@ -19,6 +19,22 @@ if (coefficients.length === lakshmiInputs.length) {
 const isNewUser = (localStorage.getItem('appMode') === 'new_user');
 const onboardingComplete = (localStorage.getItem('onboardingComplete') === 'true');
 
+// Initialize demo mode values if not already present
+if (!isNewUser) {
+  if (!localStorage.getItem('demoRevenue')) {
+    localStorage.setItem('demoRevenue', '₹42,580');
+    localStorage.setItem('demoExpenses', '₹14,230');
+    localStorage.setItem('demoCashflow', '₹28,350');
+    localStorage.setItem('demoTransactions', JSON.stringify([
+      { name: 'Milk Sale — Amul Collection', amount: '+₹4,200', type: 'income', icon: 'payments', date: 'Today, 8:30 AM', color: 'green' },
+      { name: 'Cattle Feed Purchase', amount: '-₹1,850', type: 'expense', icon: 'shopping_bag', date: 'Today, 7:15 AM', color: 'red' },
+      { name: 'UPI Payment — Veterinary', amount: '-₹500', type: 'expense', icon: 'medical_services', date: 'Yesterday', color: 'red' },
+      { name: 'Milk Sale — Evening', amount: '+₹3,800', type: 'income', icon: 'payments', date: 'Yesterday', color: 'green' },
+      { name: 'Government Subsidy', amount: '+₹15,000', type: 'income', icon: 'account_balance', date: '2 days ago', color: 'blue' },
+    ]));
+  }
+}
+
 export const userData = {
   name: isNewUser ? (localStorage.getItem('newUserName') || 'New User') : 'Lakshmi',
   role: 'entrepreneur',
@@ -36,27 +52,22 @@ const mlRiskScore = trainedModel?.defaultRiskModel?.lakshmiRiskScore || 42;
 const mlRiskLevel = mlRiskScore > 30 ? 'Medium' : 'Low';
 
 export const dashboardData = {
-  revenue: isNewUser ? (localStorage.getItem('newRevenue') || '₹0') : '₹42,580',
+  revenue: isNewUser ? (localStorage.getItem('newRevenue') || '₹0') : (localStorage.getItem('demoRevenue') || '₹42,580'),
   revenueChange: isNewUser ? '—' : '+12.4%',
-  cashflow: isNewUser ? (localStorage.getItem('newCashflow') || '₹0') : '₹28,350',
+  cashflow: isNewUser ? (localStorage.getItem('newCashflow') || '₹0') : (localStorage.getItem('demoCashflow') || '₹28,350'),
   cashflowChange: isNewUser ? '—' : '+8.2%',
   riskLevel: isNewUser ? (onboardingComplete ? 'Low' : 'N/A') : mlRiskLevel,
   riskScore: isNewUser ? (onboardingComplete ? 9.2 : 'N/A') : mlRiskScore,
-  expenses: isNewUser ? (localStorage.getItem('newExpenses') || '₹0') : '₹14,230',
-  profit: isNewUser ? (localStorage.getItem('newCashflow') || '₹0') : '₹28,350',
+  expenses: isNewUser ? (localStorage.getItem('newExpenses') || '₹0') : (localStorage.getItem('demoExpenses') || '₹14,230'),
+  profit: isNewUser ? (localStorage.getItem('newCashflow') || '₹0') : (localStorage.getItem('demoCashflow') || '₹28,350'),
   savings: isNewUser ? '₹0' : '₹1,85,000',
   loan: isNewUser ? '₹0' : '₹2,50,000',
 };
 
 export const transactions = isNewUser 
   ? JSON.parse(localStorage.getItem('newTransactions') || '[]')
-  : [
-      { name: 'Milk Sale — Amul Collection', amount: '+₹4,200', type: 'income', icon: 'payments', date: 'Today, 8:30 AM', color: 'green' },
-      { name: 'Cattle Feed Purchase', amount: '-₹1,850', type: 'expense', icon: 'shopping_bag', date: 'Today, 7:15 AM', color: 'red' },
-      { name: 'UPI Payment — Veterinary', amount: '-₹500', type: 'expense', icon: 'medical_services', date: 'Yesterday', color: 'red' },
-      { name: 'Milk Sale — Evening', amount: '+₹3,800', type: 'income', icon: 'payments', date: 'Yesterday', color: 'green' },
-      { name: 'Government Subsidy', amount: '+₹15,000', type: 'income', icon: 'account_balance', date: '2 days ago', color: 'blue' },
-    ];
+  : JSON.parse(localStorage.getItem('demoTransactions') || '[]');
+
 
 export const twinMetrics = [
   { label: 'Financial Stability', value: isNewUser ? '0%' : '82%', icon: 'account_balance', color: '#2E7D32' },
@@ -133,7 +144,13 @@ export const documents = isNewUser ? [] : [
 window.addTransactionItem = function(type, name, amount) {
   const amountVal = parseFloat(amount) || 0;
   if (amountVal <= 0) return;
-  const currentTransactions = JSON.parse(localStorage.getItem('newTransactions') || '[]');
+  
+  const txKey = isNewUser ? 'newTransactions' : 'demoTransactions';
+  const revKey = isNewUser ? 'newRevenue' : 'demoRevenue';
+  const expKey = isNewUser ? 'newExpenses' : 'demoExpenses';
+  const cfKey = isNewUser ? 'newCashflow' : 'demoCashflow';
+  
+  const currentTransactions = JSON.parse(localStorage.getItem(txKey) || '[]');
   
   const formattedAmount = (type === 'income' ? '+' : '-') + '₹' + amountVal.toLocaleString('en-IN');
   const color = type === 'income' ? 'green' : 'red';
@@ -148,11 +165,14 @@ window.addTransactionItem = function(type, name, amount) {
     color: color
   });
   
-  localStorage.setItem('newTransactions', JSON.stringify(currentTransactions));
+  localStorage.setItem(txKey, JSON.stringify(currentTransactions));
   
   // Calculate new totals
-  let rev = parseFloat((localStorage.getItem('newRevenue') || '₹0').replace(/[^\d.]/g, '')) || 0;
-  let exp = parseFloat((localStorage.getItem('newExpenses') || '₹0').replace(/[^\d.]/g, '')) || 0;
+  const defaultRev = isNewUser ? '₹0' : '₹42,580';
+  const defaultExp = isNewUser ? '₹0' : '₹14,230';
+  
+  let rev = parseFloat((localStorage.getItem(revKey) || defaultRev).replace(/[^\d.]/g, '')) || 0;
+  let exp = parseFloat((localStorage.getItem(expKey) || defaultExp).replace(/[^\d.]/g, '')) || 0;
   
   if (type === 'income') {
     rev += amountVal;
@@ -162,9 +182,9 @@ window.addTransactionItem = function(type, name, amount) {
   
   const profit = rev - exp;
   
-  localStorage.setItem('newRevenue', '₹' + rev.toLocaleString('en-IN'));
-  localStorage.setItem('newExpenses', '₹' + exp.toLocaleString('en-IN'));
-  localStorage.setItem('newCashflow', '₹' + profit.toLocaleString('en-IN'));
+  localStorage.setItem(revKey, '₹' + rev.toLocaleString('en-IN'));
+  localStorage.setItem(expKey, '₹' + exp.toLocaleString('en-IN'));
+  localStorage.setItem(cfKey, '₹' + profit.toLocaleString('en-IN'));
   
   // Re-navigate to dashboard to reflect changes (no full reload)
   import('./router.js').then(({ navigateTo }) => {
